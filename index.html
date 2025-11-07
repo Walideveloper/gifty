@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Heart Puzzle — Zunaira Api</title>
+<style>
+  body {
+    margin: 0;
+    background: radial-gradient(circle at center, #1a1a1a, #000);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    overflow: hidden;
+    font-family: 'Poppins', sans-serif;
+    color: white;
+  }
+  canvas {
+    background: transparent;
+  }
+  #game {
+    position: relative;
+    width: 500px;
+    height: 500px;
+  }
+  .piece {
+    width: 100px;
+    height: 100px;
+    position: absolute;
+    cursor: grab;
+    border-radius: 15px;
+    transition: transform 0.2s;
+  }
+  #message {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 40px;
+    color: #ff6699;
+    text-shadow: 0 0 20px #ff3366;
+    opacity: 0;
+    transition: opacity 1s;
+  }
+  #resetBtn {
+    margin-top: 20px;
+    background: linear-gradient(90deg, #ff6699, #ff3366);
+    border: none;
+    color: white;
+    font-size: 18px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  #resetBtn:hover { transform: scale(1.05); }
+</style>
+</head>
+<body>
+  <div id="game">
+    <div id="message">Zunaira Api ❤️</div>
+  </div>
+  <button id="resetBtn">Reset Puzzle</button>
+
+<script>
+const game = document.getElementById("game");
+const message = document.getElementById("message");
+const resetBtn = document.getElementById("resetBtn");
+
+const pieceData = [
+  {x:50, y:50, color:"#ff6b9a", targetX:150, targetY:100},
+  {x:350, y:50, color:"#ff8fa8", targetX:250, targetY:100},
+  {x:80, y:300, color:"#ff3b7a", targetX:180, targetY:200},
+  {x:320, y:300, color:"#ff4f87", targetX:280, targetY:200},
+  {x:150, y:400, color:"#ff2d6b", targetX:220, targetY:300},
+  {x:250, y:400, color:"#ff516f", targetX:280, targetY:300},
+];
+
+let pieces = [];
+let dragging = null;
+let offsetX = 0, offsetY = 0;
+let completed = false;
+
+function createPieces() {
+  game.querySelectorAll(".piece").forEach(p => p.remove());
+  pieceData.forEach((p, i) => {
+    const el = document.createElement("div");
+    el.className = "piece";
+    el.style.background = p.color;
+    el.style.left = p.x + "px";
+    el.style.top = p.y + "px";
+    el.dataset.index = i;
+    el.addEventListener("mousedown", startDrag);
+    document.addEventListener("mouseup", stopDrag);
+    document.addEventListener("mousemove", drag);
+    game.appendChild(el);
+    pieces.push(el);
+  });
+}
+
+function startDrag(e) {
+  if (completed) return;
+  dragging = e.target;
+  offsetX = e.offsetX;
+  offsetY = e.offsetY;
+}
+function drag(e) {
+  if (!dragging) return;
+  const rect = game.getBoundingClientRect();
+  let x = e.clientX - rect.left - offsetX;
+  let y = e.clientY - rect.top - offsetY;
+  dragging.style.left = x + "px";
+  dragging.style.top = y + "px";
+}
+function stopDrag() {
+  if (!dragging) return;
+  const i = dragging.dataset.index;
+  const target = pieceData[i];
+  const x = parseInt(dragging.style.left);
+  const y = parseInt(dragging.style.top);
+  const dist = Math.hypot(target.targetX - x, target.targetY - y);
+  if (dist < 40) {
+    dragging.style.left = target.targetX + "px";
+    dragging.style.top = target.targetY + "px";
+    dragging.style.transform = "scale(1.1)";
+    dragging.style.cursor = "default";
+    dragging.removeEventListener("mousedown", startDrag);
+  }
+  dragging = null;
+  checkComplete();
+}
+
+function checkComplete() {
+  const done = pieces.every((p, i) => {
+    const x = parseInt(p.style.left);
+    const y = parseInt(p.style.top);
+    return Math.hypot(x - pieceData[i].targetX, y - pieceData[i].targetY) < 10;
+  });
+  if (done && !completed) {
+    completed = true;
+    blastEffect();
+  }
+}
+
+function blastEffect() {
+  pieces.forEach(p => {
+    p.style.transition = "transform 0.6s, opacity 0.6s";
+    p.style.transform = "scale(2) rotate(720deg)";
+    p.style.opacity = "0";
+  });
+  setTimeout(() => {
+    pieces.forEach(p => p.remove());
+    showMessage();
+    confetti();
+  }, 600);
+}
+
+function showMessage() {
+  message.style.opacity = 1;
+}
+
+function confetti() {
+  const colors = ["#ff3366","#ff99cc","#ff6699","#ffccff","#ffffff"];
+  for (let i = 0; i < 100; i++) {
+    const c = document.createElement("div");
+    c.style.position = "absolute";
+    c.style.width = "8px";
+    c.style.height = "12px";
+    c.style.background = colors[Math.floor(Math.random() * colors.length)];
+    c.style.left = Math.random() * 500 + "px";
+    c.style.top = Math.random() * 500 + "px";
+    c.style.opacity = 1;
+    game.appendChild(c);
+    const fall = Math.random() * 1000 + 1000;
+    const drift = (Math.random() - 0.5) * 200;
+    c.animate([
+      { transform: `translate(0,0) rotate(0deg)`, opacity: 1 },
+      { transform: `translate(${drift}px,600px) rotate(720deg)`, opacity: 0 }
+    ], { duration: fall, easing: "ease-out" });
+    setTimeout(()=>c.remove(), fall);
+  }
+}
+
+resetBtn.addEventListener("click", () => {
+  message.style.opacity = 0;
+  completed = false;
+  pieces = [];
+  createPieces();
+});
+
+createPieces();
+</script>
+</body>
+</html>
