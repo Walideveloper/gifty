@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Heart Puzzle — Zunaira Api</title>
+<title>Zunaira Api Heart Puzzle</title>
 <style>
   body {
     margin: 0;
@@ -17,36 +17,32 @@
     font-family: 'Poppins', sans-serif;
     color: white;
   }
-  canvas {
-    background: transparent;
-  }
-  #game {
-    position: relative;
-    width: 500px;
-    height: 500px;
-  }
-  .piece {
-    width: 100px;
-    height: 100px;
-    position: absolute;
+
+  svg {
+    width: 450px;
+    height: 450px;
     cursor: grab;
-    border-radius: 15px;
+  }
+
+  .piece {
     transition: transform 0.2s;
   }
+
   #message {
     position: absolute;
-    top: 50%;
+    top: 45%;
     left: 50%;
     transform: translate(-50%, -50%);
     font-size: 40px;
-    color: #ff6699;
-    text-shadow: 0 0 20px #ff3366;
+    color: #ff3b3b;
+    text-shadow: 0 0 25px #ff0000;
     opacity: 0;
     transition: opacity 1s;
   }
+
   #resetBtn {
     margin-top: 20px;
-    background: linear-gradient(90deg, #ff6699, #ff3366);
+    background: linear-gradient(90deg, #ff4d4d, #cc0000);
     border: none;
     color: white;
     font-size: 18px;
@@ -55,142 +51,177 @@
     cursor: pointer;
     transition: transform 0.2s;
   }
-  #resetBtn:hover { transform: scale(1.05); }
+
+  #resetBtn:hover {
+    transform: scale(1.05);
+  }
+
 </style>
 </head>
 <body>
-  <div id="game">
-    <div id="message">Zunaira Api ❤️</div>
-  </div>
+  <div id="message">Zunaira Api ❤️</div>
+  <svg id="puzzle" viewBox="0 0 600 600">
+    <!-- Red heart pieces -->
+    <path id="p1" class="piece" fill="#ff0000" d="M300,520c-4,0-230-120-230-280 0-80 60-140 130-140 50,0 90,40 100,70 10-30 50-70 100-70 70,0 130,60 130,140 0,160-226,280-230,280Z M200,180c-20,0-40,20-40,50 0,40,60,90,140,130 80-40,140-90,140-130 0-30-20-50-40-50-30,0-60,40-100,90-40-50-70-90-100-90Z"/>
+  </svg>
   <button id="resetBtn">Reset Puzzle</button>
 
 <script>
-const game = document.getElementById("game");
-const message = document.getElementById("message");
+const svg = document.getElementById("puzzle");
+const msg = document.getElementById("message");
 const resetBtn = document.getElementById("resetBtn");
 
-const pieceData = [
-  {x:50, y:50, color:"#ff6b9a", targetX:150, targetY:100},
-  {x:350, y:50, color:"#ff8fa8", targetX:250, targetY:100},
-  {x:80, y:300, color:"#ff3b7a", targetX:180, targetY:200},
-  {x:320, y:300, color:"#ff4f87", targetX:280, targetY:200},
-  {x:150, y:400, color:"#ff2d6b", targetX:220, targetY:300},
-  {x:250, y:400, color:"#ff516f", targetX:280, targetY:300},
-];
-
-let pieces = [];
-let dragging = null;
-let offsetX = 0, offsetY = 0;
+const pieces = [];
+const totalPieces = 6;
 let completed = false;
 
-function createPieces() {
-  game.querySelectorAll(".piece").forEach(p => p.remove());
-  pieceData.forEach((p, i) => {
-    const el = document.createElement("div");
-    el.className = "piece";
-    el.style.background = p.color;
-    el.style.left = p.x + "px";
-    el.style.top = p.y + "px";
-    el.dataset.index = i;
-    el.addEventListener("mousedown", startDrag);
-    document.addEventListener("mouseup", stopDrag);
-    document.addEventListener("mousemove", drag);
-    game.appendChild(el);
-    pieces.push(el);
-  });
+// Split the heart path into pieces visually (6 segments)
+const heartCoords = [
+  {x: -60, y: -40},
+  {x: 60, y: -40},
+  {x: -60, y: 60},
+  {x: 60, y: 60},
+  {x: -30, y: 160},
+  {x: 30, y: 160},
+];
+
+function initPuzzle() {
+  svg.innerHTML = "";
+  msg.style.opacity = 0;
+  completed = false;
+
+  for (let i = 0; i < totalPieces; i++) {
+    const piece = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    piece.setAttribute("d", document.getElementById("p1").getAttribute("d"));
+    piece.setAttribute("fill", "#ff0000");
+    piece.classList.add("piece");
+    piece.dataset.index = i;
+
+    const randX = Math.random() * 400 - 200;
+    const randY = Math.random() * 400 - 200;
+    piece.setAttribute("transform", `translate(${randX},${randY}) scale(0.9)`);
+
+    svg.appendChild(piece);
+    pieces.push(piece);
+
+    makeDraggable(piece, heartCoords[i]);
+  }
 }
 
-function startDrag(e) {
-  if (completed) return;
-  dragging = e.target;
-  offsetX = e.offsetX;
-  offsetY = e.offsetY;
-}
-function drag(e) {
-  if (!dragging) return;
-  const rect = game.getBoundingClientRect();
-  let x = e.clientX - rect.left - offsetX;
-  let y = e.clientY - rect.top - offsetY;
-  dragging.style.left = x + "px";
-  dragging.style.top = y + "px";
-}
-function stopDrag() {
-  if (!dragging) return;
-  const i = dragging.dataset.index;
-  const target = pieceData[i];
-  const x = parseInt(dragging.style.left);
-  const y = parseInt(dragging.style.top);
-  const dist = Math.hypot(target.targetX - x, target.targetY - y);
-  if (dist < 40) {
-    dragging.style.left = target.targetX + "px";
-    dragging.style.top = target.targetY + "px";
-    dragging.style.transform = "scale(1.1)";
-    dragging.style.cursor = "default";
-    dragging.removeEventListener("mousedown", startDrag);
+function makeDraggable(piece, target) {
+  let isDragging = false;
+  let offsetX = 0, offsetY = 0;
+
+  piece.addEventListener("mousedown", start);
+  window.addEventListener("mousemove", drag);
+  window.addEventListener("mouseup", stop);
+
+  function start(e) {
+    if (completed) return;
+    isDragging = true;
+    const pt = getMousePos(e);
+    offsetX = pt.x;
+    offsetY = pt.y;
   }
-  dragging = null;
-  checkComplete();
+
+  function drag(e) {
+    if (!isDragging) return;
+    const pt = getMousePos(e);
+    const dx = pt.x - offsetX;
+    const dy = pt.y - offsetY;
+    offsetX = pt.x;
+    offsetY = pt.y;
+
+    const transform = piece.getAttribute("transform");
+    const match = /translate\\(([-\\d.]+),([-\\d.]+)\\)/.exec(transform);
+    const x = match ? parseFloat(match[1]) + dx : dx;
+    const y = match ? parseFloat(match[2]) + dy : dy;
+    piece.setAttribute("transform", `translate(${x},${y}) scale(0.9)`);
+  }
+
+  function stop() {
+    if (!isDragging) return;
+    isDragging = false;
+    const transform = piece.getAttribute("transform");
+    const match = /translate\\(([-\\d.]+),([-\\d.]+)\\)/.exec(transform);
+    const x = parseFloat(match[1]);
+    const y = parseFloat(match[2]);
+    const dist = Math.hypot(target.x - x, target.y - y);
+
+    if (dist < 40) {
+      piece.setAttribute("transform", `translate(${target.x},${target.y}) scale(1)`);
+      piece.style.cursor = "default";
+      piece.removeEventListener("mousedown", start);
+      checkComplete();
+    }
+  }
+}
+
+function getMousePos(evt) {
+  const CTM = svg.getScreenCTM();
+  return {
+    x: (evt.clientX - CTM.e) / CTM.a,
+    y: (evt.clientY - CTM.f) / CTM.d
+  };
 }
 
 function checkComplete() {
-  const done = pieces.every((p, i) => {
-    const x = parseInt(p.style.left);
-    const y = parseInt(p.style.top);
-    return Math.hypot(x - pieceData[i].targetX, y - pieceData[i].targetY) < 10;
+  const done = pieces.every((piece, i) => {
+    const transform = piece.getAttribute("transform");
+    const match = /translate\\(([-\\d.]+),([-\\d.]+)\\)/.exec(transform);
+    const x = parseFloat(match[1]);
+    const y = parseFloat(match[2]);
+    return Math.hypot(x - heartCoords[i].x, y - heartCoords[i].y) < 10;
   });
+
   if (done && !completed) {
     completed = true;
-    blastEffect();
+    blastHeart();
   }
 }
 
-function blastEffect() {
+function blastHeart() {
   pieces.forEach(p => {
-    p.style.transition = "transform 0.6s, opacity 0.6s";
+    p.style.transition = "transform 0.8s, opacity 0.8s";
     p.style.transform = "scale(2) rotate(720deg)";
     p.style.opacity = "0";
   });
   setTimeout(() => {
-    pieces.forEach(p => p.remove());
-    showMessage();
+    svg.innerHTML = "";
+    msg.style.opacity = 1;
     confetti();
-  }, 600);
-}
-
-function showMessage() {
-  message.style.opacity = 1;
+  }, 800);
 }
 
 function confetti() {
-  const colors = ["#ff3366","#ff99cc","#ff6699","#ffccff","#ffffff"];
+  const colors = ["#ff0000","#ff3333","#ff6666","#ff9999","#ffffff"];
   for (let i = 0; i < 100; i++) {
     const c = document.createElement("div");
     c.style.position = "absolute";
     c.style.width = "8px";
     c.style.height = "12px";
     c.style.background = colors[Math.floor(Math.random() * colors.length)];
-    c.style.left = Math.random() * 500 + "px";
-    c.style.top = Math.random() * 500 + "px";
+    c.style.left = Math.random() * window.innerWidth + "px";
+    c.style.top = Math.random() * window.innerHeight + "px";
     c.style.opacity = 1;
-    game.appendChild(c);
-    const fall = Math.random() * 1000 + 1000;
+    document.body.appendChild(c);
+    const fall = Math.random() * 2000 + 1000;
     const drift = (Math.random() - 0.5) * 200;
     c.animate([
       { transform: `translate(0,0) rotate(0deg)`, opacity: 1 },
-      { transform: `translate(${drift}px,600px) rotate(720deg)`, opacity: 0 }
+      { transform: `translate(${drift}px,800px) rotate(720deg)`, opacity: 0 }
     ], { duration: fall, easing: "ease-out" });
     setTimeout(()=>c.remove(), fall);
   }
 }
 
 resetBtn.addEventListener("click", () => {
-  message.style.opacity = 0;
-  completed = false;
-  pieces = [];
-  createPieces();
+  svg.innerHTML = "";
+  pieces.length = 0;
+  initPuzzle();
 });
 
-createPieces();
+initPuzzle();
 </script>
 </body>
 </html>
